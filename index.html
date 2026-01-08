@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trading Journal</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 20px; }
+input, select, textarea { margin: 5px 0; width: 100%; padding: 8px; }
+button { padding: 10px; margin-top: 10px; }
+table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+th { background: #f0f0f0; }
+</style>
+</head>
+<body>
+<h1>Trading Journal</h1>
+<form id="tradeForm">
+  <label>Date:</label>
+  <input type="date" id="date" required>
+
+  <label>Symbol / Pair:</label>
+  <input type="text" id="symbol" required>
+
+  <label>Buy/Sell:</label>
+  <select id="type">
+    <option value="Buy">Buy</option>
+    <option value="Sell">Sell</option>
+  </select>
+
+  <label>Entry Price:</label>
+  <input type="number" id="entry" step="0.0001" required>
+
+  <label>Exit Price:</label>
+  <input type="number" id="exit" step="0.0001" required>
+
+  <label>Position Size:</label>
+  <input type="number" id="size" step="0.01" required>
+
+  <label>Stop Loss:</label>
+  <input type="number" id="stop">
+
+  <label>Take Profit:</label>
+  <input type="number" id="tp">
+
+  <label>Notes:</label>
+  <textarea id="notes"></textarea>
+
+  <button type="submit">Add Trade</button>
+</form>
+
+<h2>Trade History</h2>
+<table id="tradeTable">
+  <thead>
+    <tr>
+      <th>Date</th>
+      <th>Symbol</th>
+      <th>Type</th>
+      <th>Entry</th>
+      <th>Exit</th>
+      <th>Size</th>
+      <th>P/L</th>
+      <th>Notes</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<script>
+const form = document.getElementById('tradeForm');
+const tableBody = document.querySelector('#tradeTable tbody');
+
+let trades = JSON.parse(localStorage.getItem('trades')) || [];
+
+function saveTrades() {
+  localStorage.setItem('trades', JSON.stringify(trades));
+}
+
+function calculatePL(entry, exit, size, type) {
+  let pl = (exit - entry) * size;
+  if (type === 'Sell') pl = -pl;
+  return pl.toFixed(2);
+}
+
+function renderTrades() {
+  tableBody.innerHTML = '';
+  trades.forEach(trade => {
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>${trade.date}</td>
+      <td>${trade.symbol}</td>
+      <td>${trade.type}</td>
+      <td>${trade.entry}</td>
+      <td>${trade.exit}</td>
+      <td>${trade.size}</td>
+      <td>${trade.pl}</td>
+      <td>${trade.notes}</td>
+    `;
+    tableBody.appendChild(row);
+  });
+}
+
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const trade = {
+    date: document.getElementById('date').value,
+    symbol: document.getElementById('symbol').value.toUpperCase(),
+    type: document.getElementById('type').value,
+    entry: parseFloat(document.getElementById('entry').value),
+    exit: parseFloat(document.getElementById('exit').value),
+    size: parseFloat(document.getElementById('size').value),
+    pl: calculatePL(
+      parseFloat(document.getElementById('entry').value),
+      parseFloat(document.getElementById('exit').value),
+      parseFloat(document.getElementById('size').value),
+      document.getElementById('type').value
+    ),
+    notes: document.getElementById('notes').value
+  };
+  trades.push(trade);
+  saveTrades();
+  renderTrades();
+  form.reset();
+});
+
+renderTrades();
+</script>
+</body>
+</html>
